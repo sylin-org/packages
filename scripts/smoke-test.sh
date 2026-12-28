@@ -40,7 +40,7 @@ docker run --rm --network host fedora:latest sh -eux -c "
 name=Sylin Package Archive
 baseurl=http://127.0.0.1:${PORT}/rpm/\$basearch
 enabled=1
-gpgcheck=0
+gpgcheck=1
 repo_gpgcheck=1
 gpgkey=http://127.0.0.1:${PORT}/keys/sylin-archive-keyring.asc
 EOF

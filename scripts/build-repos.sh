@@ -77,16 +77,17 @@ chmod 0755 "${WORK}/dl/s2/s2-linux-x86_64-musl" "${WORK}/dl/s2/s2-linux-i686-mus
 # 2. Package .deb, .rpm, and .apk with nfpm
 # ---------------------------------------------------------------------------
 export APK_KEY_PATH="${PRIV_DIR}/sylin-alpine.rsa"
+export GPG_KEY_PATH="${PRIV_DIR}/sylin-gpg-private.asc"
 chmod 0755 "${ROOT}/scripts/postinstall-koi.sh" "${ROOT}/scripts/postinstall-s2.sh"
 
 pkg_nfpm() {
   local cfg="$1" pkg_type="$2" version="$3" arch="$4" bin="$5" out="$6"
   local rendered="${WORK}/nfpm.yaml"
-  VERSION="${version}" PKG_ARCH="${arch}" BIN_PATH="${bin}" APK_KEY_PATH="${APK_KEY_PATH}" \
+  VERSION="${version}" PKG_ARCH="${arch}" BIN_PATH="${bin}" APK_KEY_PATH="${APK_KEY_PATH}" GPG_KEY_PATH="${GPG_KEY_PATH}" \
     python3 -c '
 import os, sys
 text = open(sys.argv[1]).read()
-for k in ("VERSION", "PKG_ARCH", "BIN_PATH", "APK_KEY_PATH"):
+for k in ("VERSION", "PKG_ARCH", "BIN_PATH", "APK_KEY_PATH", "GPG_KEY_PATH"):
     text = text.replace("${" + k + "}", os.environ[k])
 open(sys.argv[2], "w").write(text)
 ' "${ROOT}/${cfg}" "${rendered}"
@@ -111,14 +112,14 @@ pkg_nfpm nfpm/koi-k8s.yaml rpm "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-u
 pkg_nfpm nfpm/s2.yaml      rpm "${S2_VERSION}"  amd64 "${WORK}/dl/s2/s2-linux-x86_64-musl"                 "${SITE}/rpm/x86_64/s2-${S2_VERSION}-1.x86_64.rpm"
 
 echo "==> Building Alpine APK packages (x86_64, aarch64, x86)"
-pkg_nfpm nfpm/koi.yaml     apk "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi"      "${SITE}/alpine/v3/x86_64/koi-${KOI_VERSION}-r0.apk"
-pkg_nfpm nfpm/koi.yaml     apk "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-musl/koi"     "${SITE}/alpine/v3/aarch64/koi-${KOI_VERSION}-r0.apk"
-pkg_nfpm nfpm/koi.yaml     apk "${KOI_VERSION}" 386   "${WORK}/bin/koi-i686-unknown-linux-musl/koi"        "${SITE}/alpine/v3/x86/koi-${KOI_VERSION}-r0.apk"
-pkg_nfpm nfpm/koi-k8s.yaml apk "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi-k8s"  "${SITE}/alpine/v3/x86_64/koi-k8s-${KOI_VERSION}-r0.apk"
-pkg_nfpm nfpm/koi-k8s.yaml apk "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-musl/koi-k8s" "${SITE}/alpine/v3/aarch64/koi-k8s-${KOI_VERSION}-r0.apk"
-pkg_nfpm nfpm/koi-k8s.yaml apk "${KOI_VERSION}" 386   "${WORK}/bin/koi-i686-unknown-linux-musl/koi-k8s"    "${SITE}/alpine/v3/x86/koi-k8s-${KOI_VERSION}-r0.apk"
-pkg_nfpm nfpm/s2.yaml      apk "${S2_VERSION}"  amd64 "${WORK}/dl/s2/s2-linux-x86_64-musl"                 "${SITE}/alpine/v3/x86_64/s2-${S2_VERSION}-r0.apk"
-pkg_nfpm nfpm/s2.yaml      apk "${S2_VERSION}"  386   "${WORK}/dl/s2/s2-linux-i686-musl"                   "${SITE}/alpine/v3/x86/s2-${S2_VERSION}-r0.apk"
+pkg_nfpm nfpm/koi.yaml     apk "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi"      "${SITE}/alpine/v3/x86_64/koi-${KOI_VERSION}.apk"
+pkg_nfpm nfpm/koi.yaml     apk "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-musl/koi"     "${SITE}/alpine/v3/aarch64/koi-${KOI_VERSION}.apk"
+pkg_nfpm nfpm/koi.yaml     apk "${KOI_VERSION}" 386   "${WORK}/bin/koi-i686-unknown-linux-musl/koi"        "${SITE}/alpine/v3/x86/koi-${KOI_VERSION}.apk"
+pkg_nfpm nfpm/koi-k8s.yaml apk "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi-k8s"  "${SITE}/alpine/v3/x86_64/koi-k8s-${KOI_VERSION}.apk"
+pkg_nfpm nfpm/koi-k8s.yaml apk "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-musl/koi-k8s" "${SITE}/alpine/v3/aarch64/koi-k8s-${KOI_VERSION}.apk"
+pkg_nfpm nfpm/koi-k8s.yaml apk "${KOI_VERSION}" 386   "${WORK}/bin/koi-i686-unknown-linux-musl/koi-k8s"    "${SITE}/alpine/v3/x86/koi-k8s-${KOI_VERSION}.apk"
+pkg_nfpm nfpm/s2.yaml      apk "${S2_VERSION}"  amd64 "${WORK}/dl/s2/s2-linux-x86_64-musl"                 "${SITE}/alpine/v3/x86_64/s2-${S2_VERSION}.apk"
+pkg_nfpm nfpm/s2.yaml      apk "${S2_VERSION}"  386   "${WORK}/dl/s2/s2-linux-i686-musl"                   "${SITE}/alpine/v3/x86/s2-${S2_VERSION}.apk"
 
 # ---------------------------------------------------------------------------
 # 3. Import GPG key and generate signed APT + RPM repositories

@@ -19,3 +19,6 @@ apk:
   signature:
     key_file: "${APK_KEY_PATH}"
     key_name: "sylin@sylin.org.rsa.pub"
+rpm:
+  signature:
+    key_file: "${GPG_KEY_PATH}"
