@@ -1,0 +1,23 @@
+name: "s2"
+arch: "${PKG_ARCH}"
+platform: "linux"
+version: "${VERSION}"
+section: "admin"
+priority: "optional"
+maintainer: "Sylin <hello@sylin.org>"
+description: |
+  S2 Semantic Substrate host inventory, diagnostics, fleet observability, and policy-scoped daemon.
+vendor: "Sylin"
+homepage: "https://github.com/sylin-org/s2"
+license: "MIT OR Apache-2.0"
+contents:
+  - src: "${BIN_PATH}"
+    dst: /usr/bin/s2
+    file_info:
+      mode: 0755
+scripts:
+  postinstall: "scripts/postinstall-s2.sh"
+apk:
+  signature:
+    key_file: "${APK_KEY_PATH}"
+    key_name: "sylin@sylin.org.rsa.pub"

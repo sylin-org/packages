@@ -1,0 +1,93 @@
+name: Publish Sylin Package Repositories
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      koi_version:
+        description: "Koi release version (defaults to packages.json)"
+        required: false
+        type: string
+      s2_version:
+        description: "S2 release version (defaults to packages.json)"
+        required: false
+        type: string
+  repository_dispatch:
+    types: [sylin-release]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-24.04
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install repository packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev apt-utils createrepo-c gnupg curl python3
+          NFPM_VERSION="2.41.3"
+          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz" -o /tmp/nfpm.tar.gz
+          tar -xzf /tmp/nfpm.tar.gz -C /tmp nfpm
+          sudo install -m 0755 /tmp/nfpm /usr/local/bin/nfpm
+          rm -f /tmp/nfpm /tmp/nfpm.tar.gz
+          nfpm --version
+
+      - name: Stage signing keys in private runner temp directory
+        env:
+          SYLIN_GPG_PRIVATE_KEY: ${{ secrets.SYLIN_GPG_PRIVATE_KEY }}
+          SYLIN_APK_PRIVATE_KEY: ${{ secrets.SYLIN_APK_PRIVATE_KEY }}
+          SYLIN_XBPS_PRIVATE_KEY: ${{ secrets.SYLIN_XBPS_PRIVATE_KEY }}
+        run: |
+          priv="${RUNNER_TEMP}/sylin-priv"
+          mkdir -p "${priv}"
+          chmod 0700 "${priv}"
+          printf '%s' "${SYLIN_GPG_PRIVATE_KEY}" > "${priv}/sylin-gpg-private.asc"
+          printf '%s' "${SYLIN_APK_PRIVATE_KEY}" > "${priv}/sylin-alpine.rsa"
+          printf '%s' "${SYLIN_XBPS_PRIVATE_KEY}" > "${priv}/sylin-void.pem"
+          chmod 0600 "${priv}"/*
+          echo "SYLIN_PRIV_DIR=${priv}" >> "${GITHUB_ENV}"
+
+      - name: Build and sign APT, RPM, Alpine APK, and Void XBPS repositories
+        env:
+          KOI_VERSION: ${{ inputs.koi_version || github.event.client_payload.koi_version || '' }}
+          S2_VERSION: ${{ inputs.s2_version || github.event.client_payload.s2_version || '' }}
+        run: bash scripts/build-repos.sh
+
+      - name: End-to-end container install smoke tests (Debian, Fedora, Alpine, Void)
+        env:
+          KOI_VERSION: ${{ inputs.koi_version || github.event.client_payload.koi_version || '' }}
+          S2_VERSION: ${{ inputs.s2_version || github.event.client_payload.s2_version || '' }}
+        run: bash scripts/smoke-test.sh
+
+      - name: Clean staged private keys before artifact upload
+        if: always()
+        run: rm -rf "${RUNNER_TEMP}/sylin-priv"
+
+      - name: Upload static repository site to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build-and-verify
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
