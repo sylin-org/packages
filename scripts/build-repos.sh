@@ -228,10 +228,18 @@ EOF
     make_xbps s2      "$S2_VERSION"  x86_64-musl  /work/dl/s2/s2-linux-x86_64-musl                 "S2 Semantic Substrate host daemon and CLI" /scripts/postinstall-s2.sh  /void/current/musl
 
     export XBPS_PASSPHRASE=""
-    for repo in /void/current /void/current/musl; do
-      xbps-rindex -a "$repo"/*.xbps
-      xbps-rindex --sign --signedby "Sylin Package Archive <packages@sylin.org>" --privkey /keys/sylin-void.pem "$repo"
-      xbps-rindex --sign-pkg --privkey /keys/sylin-void.pem "$repo"/*.xbps
+    for pair in \
+      "x86_64:/void/current" \
+      "aarch64:/void/current" \
+      "i686:/void/current" \
+      "x86_64-musl:/void/current/musl" \
+      "aarch64-musl:/void/current/musl"
+    do
+      arch="${pair%%:*}"
+      repo="${pair#*:}"
+      XBPS_TARGET_ARCH="$arch" xbps-rindex -a "$repo"/*."${arch}.xbps"
+      XBPS_TARGET_ARCH="$arch" xbps-rindex --sign --signedby "Sylin Package Archive <packages@sylin.org>" --privkey /keys/sylin-void.pem "$repo"
+      XBPS_TARGET_ARCH="$arch" xbps-rindex --sign-pkg --privkey /keys/sylin-void.pem "$repo"/*."${arch}.xbps"
     done
   '
 
