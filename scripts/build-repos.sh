@@ -83,8 +83,16 @@ chmod 0755 "${ROOT}/scripts/postinstall-koi.sh" "${ROOT}/scripts/postinstall-s2.
 
 pkg_nfpm() {
   local cfg="$1" pkg_type="$2" version="$3" arch="$4" bin="$5" out="$6"
-  VERSION="${version}" PKG_ARCH="${arch}" BIN_PATH="${bin}" \
-    nfpm package --config "${ROOT}/${cfg}" --packager "${pkg_type}" --target "${out}"
+  local rendered="${WORK}/nfpm.yaml"
+  VERSION="${version}" PKG_ARCH="${arch}" BIN_PATH="${bin}" APK_KEY_PATH="${APK_KEY_PATH}" \
+    python3 -c '
+import os, sys
+text = open(sys.argv[1]).read()
+for k in ("VERSION", "PKG_ARCH", "BIN_PATH", "APK_KEY_PATH"):
+    text = text.replace("${" + k + "}", os.environ[k])
+open(sys.argv[2], "w").write(text)
+' "${ROOT}/${cfg}" "${rendered}"
+  nfpm package --config "${rendered}" --packager "${pkg_type}" --target "${out}"
 }
 
 echo "==> Building DEB packages (amd64, arm64, i386)"
