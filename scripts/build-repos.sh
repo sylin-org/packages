@@ -55,8 +55,6 @@ download_verified() {
 
 KOI_BASE="https://github.com/sylin-org/koi/releases/download/v${KOI_VERSION}"
 download_verified "${KOI_BASE}" "CHECKSUMS.txt" "${WORK}/dl/koi" \
-  "koi-${KOI_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
-  "koi-${KOI_VERSION}-aarch64-unknown-linux-gnu.tar.gz" \
   "koi-${KOI_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
   "koi-${KOI_VERSION}-aarch64-unknown-linux-musl.tar.gz" \
   "koi-${KOI_VERSION}-i686-unknown-linux-musl.tar.gz"
@@ -66,8 +64,8 @@ download_verified "${S2_BASE}" "SHA256SUMS.txt" "${WORK}/dl/s2" \
   "s2-linux-x86_64-musl" \
   "s2-linux-i686-musl"
 
-# Extract Koi binaries cleanly
-for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-musl i686-unknown-linux-musl; do
+# Extract Koi static musl binaries cleanly (portable across all glibc & musl distros)
+for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl i686-unknown-linux-musl; do
   mkdir -p "${WORK}/bin/koi-${target}"
   tar -xzf "${WORK}/dl/koi/koi-${KOI_VERSION}-${target}.tar.gz" -C "${WORK}/bin/koi-${target}"
   chmod 0755 "${WORK}/bin/koi-${target}/koi" "${WORK}/bin/koi-${target}/koi-k8s"
@@ -96,21 +94,21 @@ open(sys.argv[2], "w").write(text)
 }
 
 echo "==> Building DEB packages (amd64, arm64, i386)"
-pkg_nfpm nfpm/koi.yaml     deb "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-gnu/koi"      "${SITE}/apt/pool/main/k/koi/koi_${KOI_VERSION}_amd64.deb"
-pkg_nfpm nfpm/koi.yaml     deb "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-gnu/koi"     "${SITE}/apt/pool/main/k/koi/koi_${KOI_VERSION}_arm64.deb"
-pkg_nfpm nfpm/koi.yaml     deb "${KOI_VERSION}" 386   "${WORK}/bin/koi-i686-unknown-linux-musl/koi"       "${SITE}/apt/pool/main/k/koi/koi_${KOI_VERSION}_i386.deb"
-pkg_nfpm nfpm/koi-k8s.yaml deb "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-gnu/koi-k8s"  "${SITE}/apt/pool/main/k/koi/koi-k8s_${KOI_VERSION}_amd64.deb"
-pkg_nfpm nfpm/koi-k8s.yaml deb "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-gnu/koi-k8s" "${SITE}/apt/pool/main/k/koi/koi-k8s_${KOI_VERSION}_arm64.deb"
-pkg_nfpm nfpm/koi-k8s.yaml deb "${KOI_VERSION}" 386   "${WORK}/bin/koi-i686-unknown-linux-musl/koi-k8s"   "${SITE}/apt/pool/main/k/koi/koi-k8s_${KOI_VERSION}_i386.deb"
-pkg_nfpm nfpm/s2.yaml      deb "${S2_VERSION}"  amd64 "${WORK}/dl/s2/s2-linux-x86_64-musl"                "${SITE}/apt/pool/main/s/s2/s2_${S2_VERSION}_amd64.deb"
-pkg_nfpm nfpm/s2.yaml      deb "${S2_VERSION}"  386   "${WORK}/dl/s2/s2-linux-i686-musl"                  "${SITE}/apt/pool/main/s/s2/s2_${S2_VERSION}_i386.deb"
+pkg_nfpm nfpm/koi.yaml     deb "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi"      "${SITE}/apt/pool/main/k/koi/koi_${KOI_VERSION}_amd64.deb"
+pkg_nfpm nfpm/koi.yaml     deb "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-musl/koi"     "${SITE}/apt/pool/main/k/koi/koi_${KOI_VERSION}_arm64.deb"
+pkg_nfpm nfpm/koi.yaml     deb "${KOI_VERSION}" 386   "${WORK}/bin/koi-i686-unknown-linux-musl/koi"        "${SITE}/apt/pool/main/k/koi/koi_${KOI_VERSION}_i386.deb"
+pkg_nfpm nfpm/koi-k8s.yaml deb "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi-k8s"  "${SITE}/apt/pool/main/k/koi/koi-k8s_${KOI_VERSION}_amd64.deb"
+pkg_nfpm nfpm/koi-k8s.yaml deb "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-musl/koi-k8s" "${SITE}/apt/pool/main/k/koi/koi-k8s_${KOI_VERSION}_arm64.deb"
+pkg_nfpm nfpm/koi-k8s.yaml deb "${KOI_VERSION}" 386   "${WORK}/bin/koi-i686-unknown-linux-musl/koi-k8s"    "${SITE}/apt/pool/main/k/koi/koi-k8s_${KOI_VERSION}_i386.deb"
+pkg_nfpm nfpm/s2.yaml      deb "${S2_VERSION}"  amd64 "${WORK}/dl/s2/s2-linux-x86_64-musl"                 "${SITE}/apt/pool/main/s/s2/s2_${S2_VERSION}_amd64.deb"
+pkg_nfpm nfpm/s2.yaml      deb "${S2_VERSION}"  386   "${WORK}/dl/s2/s2-linux-i686-musl"                   "${SITE}/apt/pool/main/s/s2/s2_${S2_VERSION}_i386.deb"
 
 echo "==> Building RPM packages (x86_64, aarch64)"
-pkg_nfpm nfpm/koi.yaml     rpm "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-gnu/koi"      "${SITE}/rpm/x86_64/koi-${KOI_VERSION}-1.x86_64.rpm"
-pkg_nfpm nfpm/koi.yaml     rpm "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-gnu/koi"     "${SITE}/rpm/aarch64/koi-${KOI_VERSION}-1.aarch64.rpm"
-pkg_nfpm nfpm/koi-k8s.yaml rpm "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-gnu/koi-k8s"  "${SITE}/rpm/x86_64/koi-k8s-${KOI_VERSION}-1.x86_64.rpm"
-pkg_nfpm nfpm/koi-k8s.yaml rpm "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-gnu/koi-k8s" "${SITE}/rpm/aarch64/koi-k8s-${KOI_VERSION}-1.aarch64.rpm"
-pkg_nfpm nfpm/s2.yaml      rpm "${S2_VERSION}"  amd64 "${WORK}/dl/s2/s2-linux-x86_64-musl"                "${SITE}/rpm/x86_64/s2-${S2_VERSION}-1.x86_64.rpm"
+pkg_nfpm nfpm/koi.yaml     rpm "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi"      "${SITE}/rpm/x86_64/koi-${KOI_VERSION}-1.x86_64.rpm"
+pkg_nfpm nfpm/koi.yaml     rpm "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-musl/koi"     "${SITE}/rpm/aarch64/koi-${KOI_VERSION}-1.aarch64.rpm"
+pkg_nfpm nfpm/koi-k8s.yaml rpm "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi-k8s"  "${SITE}/rpm/x86_64/koi-k8s-${KOI_VERSION}-1.x86_64.rpm"
+pkg_nfpm nfpm/koi-k8s.yaml rpm "${KOI_VERSION}" arm64 "${WORK}/bin/koi-aarch64-unknown-linux-musl/koi-k8s" "${SITE}/rpm/aarch64/koi-k8s-${KOI_VERSION}-1.aarch64.rpm"
+pkg_nfpm nfpm/s2.yaml      rpm "${S2_VERSION}"  amd64 "${WORK}/dl/s2/s2-linux-x86_64-musl"                 "${SITE}/rpm/x86_64/s2-${S2_VERSION}-1.x86_64.rpm"
 
 echo "==> Building Alpine APK packages (x86_64, aarch64, x86)"
 pkg_nfpm nfpm/koi.yaml     apk "${KOI_VERSION}" amd64 "${WORK}/bin/koi-x86_64-unknown-linux-musl/koi"      "${SITE}/alpine/v3/x86_64/koi-${KOI_VERSION}-r0.apk"
