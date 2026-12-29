@@ -56,10 +56,12 @@ rpm-ostree install koi s2
 ```sh
 sudo wget -O /etc/apk/keys/sylin@sylin.org.rsa.pub \
   https://sylin-org.github.io/packages/keys/sylin@sylin.org.rsa.pub
-echo "https://sylin-org.github.io/packages/alpine/v3" | sudo tee -a /etc/apk/repositories
+echo "@sylin https://sylin-org.github.io/packages/alpine/v3" | sudo tee -a /etc/apk/repositories
 sudo apk update
-sudo apk add koi s2
+sudo apk add koi@sylin s2@sylin
 ```
+
+The `@sylin` tag selects the Sylin packages even when another repository offers the same name. On aarch64, install only `koi@sylin`.
 
 ---
 
